@@ -11,6 +11,7 @@ This repository contains practical assignment projects for the **Object-Oriented
 | Package | Core OOP Topic | Description |
 | :--- | :--- | :--- |
 | **`BiodataForm`** | **Java GUI (Swing & Event Handling)** | Student biodata registration GUI demonstrating Top-Level Containers (`JFrame`, `JOptionPane`), Intermediate Containers (`JPanel`), Atomic Components (`JLabel`, `JTextField`, `JButton`), Layout Managers (`GridLayout`, `FlowLayout`), and Event Handling via `ActionListener`. |
+| **`StudentDatabaseApp`** | **Thread & Database (JDBC & Concurrency)** | Multithreaded database management system: DAO architecture, `PreparedStatement`, transaction control (`commit`/`rollback`), `ResultSet`, and non-blocking asynchronous UI threading (`DB on Thread` > `SwingUtilities.invokeLater` > `GUI Update`). |
 | **`SmartGreenHouse`** | **Abstract Class & Interface** | Smart greenhouse automation system simulating irrigation, ventilation, grow lighting, and temperature sensors using abstract classes, interfaces, inheritance, and polymorphism. |
 | **`BankSystem`** | **Array & ArrayList of Objects** | Bank customer and account management using fixed-size arrays and dynamic list manipulation (`ArrayList`). |
 | **`Shapes`** | **Encapsulation, Inheritance, & Polymorphism** | 2D and 3D geometric shape hierarchy implementing the three fundamental pillars of OOP. |
@@ -106,7 +107,65 @@ Event handling links visual components to program actions:
 
 ---
 
-## 2. Package `SmartGreenHouse` (Topic: Abstract Class & Interface)
+## 2. Package `StudentDatabaseApp` (Topic: Thread & Database Concurrency with JDBC & DAO)
+
+This package models a **Student Management Desktop Application** demonstrating the integration of **JDBC Database Operations** with **Java Multithreading** in a Graphical User Interface (Swing).
+
+### Key Architectural Concepts Covered:
+1. **DAO (Data Access Object) Pattern**:
+   - Encapsulates database persistence logic inside [`StudentDAO.java`](src/StudentDatabaseApp/StudentDAO.java).
+   - **`Connection`**: Obtained dynamically via [`DatabaseConnection.java`](src/StudentDatabaseApp/DatabaseConnection.java) to connect to MySQL (`localhost:3306/db_mahasiswa`).
+   - **`PreparedStatement`**: Parameterized queries preventing SQL Injection for all CRUD operations (`INSERT`, `SELECT`, `UPDATE`, `DELETE`).
+   - **Transaction Management**: Explicit transaction control using `conn.setAutoCommit(false)`, `conn.commit()`, and `conn.rollback()` in `catch` blocks to maintain ACID database consistency.
+   - **`ResultSet`**: Iteration and mapping of database table records to Model objects ([`Student.java`](src/StudentDatabaseApp/Student.java)).
+2. **Asynchronous Threading Pattern (`DB on a Thread > invokeLater > UI`)**:
+   - Heavy network and disk I/O operations (database access) are executed on **background worker threads** to ensure the Event Dispatch Thread (EDT) never freezes.
+   - UI controls are safely updated back on the EDT via `SwingUtilities.invokeLater()`.
+3. **Interactive UI State Handling**:
+   - **Click Handler** on action button (`Save`, `Update`, `Delete`, `Refresh`).
+   - **Immediate UI Feedback**: Buttons are disabled (`btn.setEnabled(false)`) and status label displays live processing state (`"Status: Saving to database... Please wait..."`).
+   - **Background DB Execution**: Query runs on background thread.
+   - **UI Completion**: `SwingUtilities.invokeLater` re-enables buttons, displays confirmation dialogs, updates the `JTable`, and sets status to success/error.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User
+    participant EDT as Event Dispatch Thread (UI)
+    participant Worker as Background Thread
+    participant DAO as StudentDAO
+    participant DB as MySQL Database
+
+    User->>EDT: Click "Save (Insert)" Button
+    EDT->>EDT: 1. Validate Form Inputs
+    EDT->>EDT: 2. Disable Buttons (prevent double submit)
+    EDT->>EDT: 3. Set lblStatus = "Saving to database..."
+    EDT->>Worker: 4. Spawn new Thread(() -> {...})
+    Note over Worker: Background Thread Execution
+    Worker->>DAO: 5. studentDAO.insert(student)
+    DAO->>DB: conn.setAutoCommit(false)
+    DAO->>DB: pstmt.executeUpdate()
+    DAO->>DB: conn.commit()
+    Worker->>DAO: 6. studentDAO.getAll() (Fetch latest data)
+    DAO->>DB: pstmt.executeQuery() -> ResultSet
+    Worker->>EDT: 7. SwingUtilities.invokeLater(() -> {...})
+    Note over EDT: Safely back on UI Thread
+    EDT->>EDT: 8. Update JTable with new records
+    EDT->>EDT: 9. Set lblStatus = "Data successfully saved!"
+    EDT->>EDT: 10. Re-enable Buttons (btn.setEnabled(true))
+```
+
+### Database & Connector Setup Instructions:
+1. **SQL Connector Library (`mysql-connector-j-8.3.0.jar`)**:
+   - The official MySQL Connector/J driver **[`lib/mysql-connector-j-8.3.0.jar`](lib/mysql-connector-j-8.3.0.jar)** is included in the project folder.
+   - In VS Code, it is automatically recognized thanks to `.vscode/settings.json` (`"java.project.referencedLibraries": ["lib/**/*.jar"]`). You can also verify or import it under the **JAVA PROJECTS -> Referenced Libraries** section in VS Code.
+2. **Start MySQL Database (Laragon / XAMPP)**:
+   - Start MySQL from **Laragon** (Click "Start All", Port 3306) or XAMPP.
+   - The database `db_mahasiswa` and table `students` will be verified and created automatically on first run via `DatabaseConnection.initializeDatabase()`, or you can import [`src/StudentDatabaseApp/database.sql`](src/StudentDatabaseApp/database.sql).
+
+---
+
+## 3. Package `SmartGreenHouse` (Topic: Abstract Class & Interface)
 
 This package models a **Smart Greenhouse Automation System** designed to monitor and automate environmental control devices (irrigation, ventilation, grow lighting, and temperature sensing). It serves as a comprehensive study case demonstrating the proper design and utilization of **Abstract Classes**, **Interfaces**, **Inheritance**, and **Runtime Polymorphism**.
 
@@ -226,7 +285,7 @@ An interface defines a pure behavioral contract representing a capability that c
 
 ---
 
-## 3. Package `BankSystem` (Topic: Array & ArrayList)
+## 4. Package `BankSystem` (Topic: Array & ArrayList)
 
 This package demonstrates how to store, manage, and manipulate collections of objects (*Array of Objects*) using both fixed-size primitive arrays and dynamic collections (`ArrayList`).
 
@@ -290,7 +349,7 @@ In [`BankAccountArrayBeraksi.java`](src/BankSystem/BankAccountArrayBeraksi.java)
 
 ---
 
-## 4. Package `Shapes` (Topic: Encapsulation, Inheritance, Polymorphism)
+## 5. Package `Shapes` (Topic: Encapsulation, Inheritance, Polymorphism)
 
 This package models a geometric shape hierarchy based on the class diagram to demonstrate the three core pillars of OOP.
 
@@ -383,16 +442,22 @@ Polymorphism allows methods to exhibit different behaviors depending on the actu
 
 ---
 
-## 5. Library Information & Build Instructions
+## 6. Library Information & Build Instructions
 
-* **External Dependencies:** **No third-party libraries or dependencies** are required.
-* **Standard Library:** The entire codebase is implemented in pure Java SE / JDK standard library (`java.lang.*`, `javax.swing.*`, `java.awt.*`). No Maven or Gradle configurations or extra `.jar` files are needed.
+* **External Dependencies:**
+  * Packages `BiodataForm`, `SmartGreenHouse`, `BankSystem`, and `Shapes` use pure Java SE standard libraries without external `.jar` files.
+  * Package `StudentDatabaseApp` connects to MySQL using the JDBC driver **`mysql-connector-j-x.x.x.jar`** (placed inside the [`lib/`](lib/) folder and referenced in `.vscode/settings.json`).
+* **Standard Library:** Standard JDK APIs (`java.lang.*`, `java.sql.*`, `javax.swing.*`, `java.awt.*`).
 
 ### Compilation and Execution:
 
 Run the following commands from the root directory of the workspace:
 
 ```bash
+# Compile and run StudentDatabaseApp (Thread & Database CRUD)
+javac -cp "lib/*;bin" -d bin src/StudentDatabaseApp/*.java
+java -cp "lib/*;bin" StudentDatabaseApp.StudentAppGUI
+
 # Compile and run BiodataForm (Java Swing GUI)
 javac -d bin src/BiodataForm/*.java
 java -cp bin BiodataForm.BiodataForm
@@ -490,7 +555,7 @@ Current Temperature Reading: 33.5 °C
 
 ---
 
-## 6. Program Execution Screenshots
+## 7. Program Execution Screenshots
 
 ### A. BiodataForm GUI Application Flow
 
@@ -537,4 +602,24 @@ Demonstrates calling the `deposit()` method on an `Account` object to increase b
 Demonstrates calling the `withdraw()` method on an `Account` object with balance validation:
 
 ![Cash Withdrawal](screenshots/bank_tarik_tunai.png)
+
+---
+
+### C. StudentDatabaseApp Flow (Thread & Database CRUD)
+
+#### 1. Main Application Interface & Asynchronous Data Loading
+Demonstrates the Swing GUI window with records loaded asynchronously on application startup via background worker thread:
+
+![Student Database App Main Window](screenshots/student_db_main.png)
+
+#### 2. Thread Execution: Button Disabled & "Saving..." Status
+Demonstrates the concurrency requirement: clicking **Save (Insert)** immediately disables action buttons and displays live status `"Status: Saving to database... Please wait..."` while the background thread executes the DAO transaction:
+
+![Thread Saving State](screenshots/student_db_saving_thread.png)
+
+#### 3. Transaction Completion & UI Refreshed via `SwingUtilities.invokeLater()`
+Demonstrates completion of database transaction: success popup is displayed, table records are refreshed, inputs are cleared, and buttons are re-enabled:
+
+![Save Success Dialog](screenshots/student_db_save_success.png)
+
 
